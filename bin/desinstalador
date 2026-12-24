@@ -1,0 +1,63 @@
+#!/bin/sh
+# Lanzador de «Desinstalador».
+# Todo vive en el directorio del usuario: no instala nada en el sistema y no
+# interfiere con las actualizaciones de Debian.
+set -eu
+
+# Resolver la ruta real aunque se invoque mediante un enlace simbólico.
+script_path=$0
+while [ -L "$script_path" ]; do
+    link_target=$(readlink -- "$script_path") || exit 1
+    case $link_target in
+        /*) script_path=$link_target ;;
+        *) script_path=$(dirname -- "$script_path")/$link_target ;;
+    esac
+done
+script_dir=$(CDPATH= cd -P -- "$(dirname -- "$script_path")" && pwd -P) || exit 1
+project_dir=$(CDPATH= cd -P -- "$script_dir/.." && pwd -P) || exit 1
+
+# Preferir el Python del sistema (donde están python3-gi y gir1.2-*).
+python_bin=""
+for candidate in /usr/bin/python3 "$(command -v python3 2>/dev/null || true)"; do
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+        python_bin=$candidate
+        break
+    fi
+done
+
+show_error() {
+    printf '%s\n' "$1" >&2
+    if { [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ]; } && command -v zenity >/dev/null 2>&1; then
+        zenity --error --title="Desinstalador" --no-wrap --text="$1" >/dev/null 2>&1 || true
+    fi
+}
+
+if [ -z "$python_bin" ]; then
+    show_error "No se encontró Python 3. Instala el paquete «python3» con APT e inténtalo de nuevo."
+    exit 1
+fi
+
+if [ ! -f "$project_dir/desinstalador.py" ]; then
+    show_error "No se encontró desinstalador.py en $project_dir. Vuelve a ejecutar scripts/install_user.py desde el proyecto."
+    exit 1
+fi
+
+# Las opciones de línea de comandos (--list, --version, --help) no necesitan GTK.
+need_gui=1
+for arg in "$@"; do
+    case $arg in
+        --list|--list=*|--json|--version|-h|--help)
+            need_gui=0
+            break
+            ;;
+    esac
+done
+
+if [ "$need_gui" -eq 1 ]; then
+    if ! "$python_bin" -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); from gi.repository import Gtk, Adw' >/dev/null 2>&1; then
+        show_error "Faltan dependencias gráficas (GTK 4 y libadwaita). Instálalas con: sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1"
+        exit 1
+    fi
+fi
+
+exec "$python_bin" "$project_dir/desinstalador.py" "$@"
