@@ -1,18 +1,20 @@
-# Desinstalador
+# Desinstalador (Debian, Ubuntu, Mint y otros que soporten .deb)
 
-Aplicación de escritorio para **Debian 13 (trixie) con GNOME 48** que muestra las
-aplicaciones instaladas en tu equipo y permite **seleccionar varias y
-desinstalarlas** de una vez desde una interfaz gráfica sencilla (GTK 4 +
-libadwaita).
+Aplicación de escritorio para **Debian, Ubuntu, Linux Mint y otras
+distribuciones que soporten paquetes `.deb`** (probada en Debian 13 trixie con
+GNOME 48) que muestra las aplicaciones instaladas que se pueden desinstalar y
+permite **seleccionar varias y desinstalarlas** de una vez desde una interfaz
+gráfica sencilla (GTK 4 + libadwaita).
 
 [Repositorio en GitHub](https://github.com/EmmanuelValderrama/desinstalador) ·
-[Descargar el .deb](https://github.com/EmmanuelValderrama/desinstalador/releases/latest/download/desinstalador_1.0.0_all.deb)
+[Descargar el .deb](https://github.com/EmmanuelValderrama/desinstalador/releases/latest/download/desinstalador_1.1.0_all.deb)
 
-- Lista las apps instaladas de **APT**, **Flatpak**, **instalaciones locales del
-  usuario** (apps en `~/.local/opt`, `~/.local/share`, AppImages, binarios de
-  `~/.local/bin`) y **accesos directos web** (PWA de Brave/Chromium).
-- Los **juegos de Steam** aparecen solo como información: se desinstalan desde
-  Steam.
+- Lista las apps desinstalables de **APT**, **Flatpak** e **instalaciones
+  locales del usuario** (apps en `~/.local/opt`, `~/.local/share`, AppImages,
+  binarios de `~/.local/bin` y accesos directos web de Brave/Chromium).
+- **Solo aparecen las apps que se pueden desinstalar**: las protegidas por ser
+  componentes esenciales del sistema y los accesos directos de Steam se ocultan
+  de la lista y del filtro de origen.
 - Interfaz en español, con búsqueda, filtro por origen, selección múltiple,
   confirmación previa y diálogo de progreso/resultados.
 - Incluye su logo (`assets/logo.png` + iconos de 16 a 512 px) y se puede anclar
@@ -20,19 +22,27 @@ libadwaita).
 
 ## Requisitos
 
-- Debian 13 con GNOME (GTK 4.18 + libadwaita 1.7), Python 3.13.
+- **Probada en Debian 13 (trixie) con GNOME 48**: GTK 4.18, libadwaita 1.7 y
+  Python 3.13.
+- Pensada para funcionar en **Debian, Ubuntu, Linux Mint y derivadas** con
+  Python 3.10 o superior, GTK 4 y libadwaita 1.5 o superior (por ejemplo,
+  Ubuntu 24.04+ y Linux Mint 22+).
 - Paquetes del sistema: `python3`, `python3-gi`, `gir1.2-gtk-4.0`,
-  `gir1.2-adw-1`, `apt`, `dpkg`, `pkexec` (PolicyKit con agente de GNOME).
+  `gir1.2-adw-1 (>= 1.5)`, `apt`, `dpkg` y `pkexec` (PolicyKit con agente
+  gráfico; en versiones anteriores `pkexec` viene en `policykit-1`).
 - Opcionales: `flatpak` (para apps Flatpak), Pillow (`python3-pil`) solo para
   reemplazar el logo con `scripts/set_logo.py`, `libglib2.0-bin` (`gsettings`)
   para el anclaje al dock.
 - Para construir el `.deb` solo hace falta `dpkg-deb` (paquete `dpkg`).
 
-En Debian 13 con GNOME suelen estar instalados; si faltan:
+Si faltan dependencias en tu sistema:
 
 ```bash
-sudo apt install python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+sudo apt install python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pkexec
 ```
+
+En distribuciones donde `pkexec` todavía se distribuye dentro de
+`policykit-1`, instala `policykit-1` en lugar de `pkexec`.
 
 ## Instalador .deb
 
@@ -44,15 +54,15 @@ sistema (gestionado por `dpkg`/`apt`).
 ### Instalar el .deb publicado
 
 ```bash
-wget https://github.com/EmmanuelValderrama/desinstalador/releases/latest/download/desinstalador_1.0.0_all.deb
-sudo apt install ./desinstalador_1.0.0_all.deb
+wget https://github.com/EmmanuelValderrama/desinstalador/releases/latest/download/desinstalador_1.1.0_all.deb
+sudo apt install ./desinstalador_1.1.0_all.deb
 ```
 
 También puedes descargarlo desde la página de releases y ejecutar
-`sudo apt install ./desinstalador_1.0.0_all.deb` (o
-`sudo dpkg -i desinstalador_1.0.0_all.deb` y, si faltan dependencias,
+`sudo apt install ./desinstalador_1.1.0_all.deb` (o
+`sudo dpkg -i desinstalador_1.1.0_all.deb` y, si faltan dependencias,
 `sudo apt-get install -f`). `apt` resuelve automáticamente las dependencias
-desde los repositorios de Debian.
+desde los repositorios configurados en Debian, Ubuntu o Linux Mint.
 
 El paquete contiene:
 
@@ -64,8 +74,9 @@ El paquete contiene:
 | `/usr/share/icons/hicolor/<tamaño>x<tamaño>/apps/com.emanuel.Desinstalador.png` | Logo en 16, 24, 32, 48, 64, 128, 256 y 512 px |
 | `/usr/share/doc/desinstalador/` | README, copyright y changelog |
 
-- **Dependencias**: `apt`, `dpkg`, `pkexec`, `python3 (>= 3.10)`, `python3-gi`,
-  `gir1.2-gtk-4.0`, `gir1.2-adw-1`. **Recomienda**: `flatpak`.
+- **Dependencias**: `apt`, `dpkg`, `pkexec | policykit-1`,
+  `python3 (>= 3.10)`, `python3-gi`, `gir1.2-gtk-4.0`,
+  `gir1.2-adw-1 (>= 1.5)`. **Recomienda**: `flatpak`.
 - **Scripts del paquete**: `postinst` y `postrm` solo refrescan las cachés de
   escritorio e iconos (`update-desktop-database` y `gtk-update-icon-cache`) al
   instalar o retirar el paquete. No arrancan servicios ni tareas en segundo
@@ -90,13 +101,13 @@ El paquete contiene:
 git clone https://github.com/EmmanuelValderrama/desinstalador.git
 cd desinstalador
 python3 scripts/build_deb.py
-sudo apt install ./dist/desinstalador_1.0.0_all.deb
+sudo apt install ./dist/desinstalador_1.1.0_all.deb
 ```
 
 `scripts/build_deb.py` no necesita `debhelper`, `fakeroot`, `lintian` ni conexión
 a red: prepara el árbol en un directorio temporal, genera `control`, `md5sums`,
 `postinst`, `postrm` y construye el paquete con `dpkg-deb --root-owner-group`.
-El resultado queda en `dist/desinstalador_1.0.0_all.deb` (carpeta ignorada por
+El resultado queda en `dist/desinstalador_1.1.0_all.deb` (carpeta ignorada por
 git). Los iconos del paquete se toman de `assets/icons/hicolor/`; si cambias el
 logo con `scripts/set_logo.py`, vuelve a ejecutar `build_deb.py` para
 actualizarlos.
@@ -141,7 +152,7 @@ forma de instalación para evitar confusiones.
 1. Abre **Desinstalador** desde el menú de aplicaciones de GNOME (o con
    `~/.local/bin/desinstalador`, o `/usr/bin/desinstalador` si usaste el `.deb`).
 2. Busca por nombre/descripción o filtra por origen (Todas / APT / Flatpak /
-   Locales / Steam).
+   Locales). La lista solo incluye aplicaciones que se pueden desinstalar.
 3. Marca con la casilla (o pulsando la fila) las apps que quieras quitar.
 4. Pulsa **Desinstalar**:
    - Primero se ejecuta una **comprobación previa sin tocar nada** (simulación
@@ -165,17 +176,24 @@ Atajos: `Ctrl+F` buscar, `Ctrl+R` recargar, `F1` acerca de, `Ctrl+Q` salir.
 | **Flatpak** | `flatpak uninstall -y --noninteractive --user/--system <ids>` | La app Flatpak (sin `--delete-data`) | Tus datos y configuraciones personales de la app |
 | **Local (app)** | Borrado directo validado | Carpeta `~/.local/opt/<app>`, carpeta `~/.local/share/<app>` con AppImage, AppImage/ejecutable suelto, lanzadores `.desktop`, enlaces de `~/.local/bin` que apuntan a la instalación e iconos propios sin uso | Cualquier ruta fuera de las ubicaciones permitidas, enlaces que apunten fuera, directorios compartidos del usuario |
 | **Local (web)** | Borrado directo validado | Solo el lanzador `.desktop` y su icono | El navegador |
-| **Steam** | Nada | Nada (informativo) | — |
+| **Steam** | No aparece en la interfaz | Nada (los juegos se desinstalan desde Steam) | — |
+
+`--list` sigue mostrando todos los elementos detectados (incluidos Steam y los
+paquetes protegidos) como información de solo lectura, marcados como «no
+desinstalable desde aquí».
 
 ## Protecciones de seguridad
 
+- **Apps no desinstalables ocultas**: la interfaz excluye del listado las apps
+  con `removable=False` (paquetes esenciales protegidos y accesos directos de
+  Steam). No aparecen con candado ni se pueden seleccionar; tampoco existe un
+  filtro «Steam» en la interfaz.
 - **Paquetes críticos**: la app bloquea la desinstalación si la simulación de
   APT indica que se eliminaría algún componente esencial (GNOME Shell, sesión,
   `gnome-core`, `gnome-control-center`, `nautilus`, `gdm3`, el propio runtime
   Python/GTK/libadwaita de Desinstalador, `apt`, `dpkg`, `systemd`, `pkexec`,
   etc.). El bloqueo se calcula por paquete para indicar exactamente qué app es
   la problemática y se puede desmarcar para seguir con el resto.
-- **Apps no desinstalables**: se muestran con candado y casilla desactivada.
 - **Simulación previa obligatoria** antes de ejecutar: si un paquete ya no está
   instalado o APT da un error, no se ejecuta nada.
 - **Cancelar la autenticación** (código 126/127 de `pkexec`) detiene los pasos
@@ -188,9 +206,10 @@ Atajos: `Ctrl+F` buscar, `Ctrl+R` recargar, `F1` acerca de, `Ctrl+Q` salir.
 - **Verificación posterior**: tras APT, `dpkg-query` confirma que el paquete ya
   no está instalado; tras Flatpak, `flatpak info`.
 
-## Actualizaciones de Debian: no interfiere
+## Actualizaciones del sistema: no interfiere
 
-Requisito explícito: *que no pase nada cuando Debian se actualice*. Por eso:
+Requisito explícito: *que no pase nada cuando el sistema se actualice* (Debian,
+Ubuntu, Mint u otra derivada). Por eso:
 
 - **Sin demonios, servicios ni tareas en segundo plano**: la app solo actúa
   cuando la abres, pulsas «Desinstalar» y confirmas. No registra unidades de
@@ -205,14 +224,14 @@ Requisito explícito: *que no pase nada cuando Debian se actualice*. Por eso:
   actualización o gestor de paquetes en uso…»); nunca fuerza ni elimina
   archivos de bloqueo.
 - **Instalación de usuario**: vive solo en `~/.local` y en esta carpeta del
-  usuario; un `apt full-upgrade`/`dist-upgrade` de Debian no la elimina ni la
-  modifica.
+  usuario; un `apt full-upgrade`/`dist-upgrade` de la distribución no la elimina
+  ni la modifica.
 - **Paquete .deb (opcional)**: sus archivos están bajo `/usr` y los gestiona
   `dpkg` (se actualizan o retiran con `apt`); tampoco registra demonios, hooks
   ni autoarranque. Sus únicos scripts (`postinst`/`postrm`) refrescan las
   cachés de escritorio e iconos al instalar o retirar el paquete. Las
-  actualizaciones de Debian no borran archivos ajenos a los paquetes oficiales,
-  así que Desinstalador permanece instalado.
+  actualizaciones de la distribución no borran archivos ajenos a los paquetes
+  oficiales, así que Desinstalador permanece instalado.
 - La lista de protección incluye los componentes clave de GNOME,
   Python/GTK/libadwaita y la gestión de paquetes: si una actualización renombra
   un paquete, la simulación previa sigue bloqueando las cascadas peligrosas.
@@ -297,9 +316,9 @@ desinstalador/
 │   ├── apt_backend.py       # escaneo APT, simulación y desinstalación
 │   ├── flatpak_backend.py   # escaneo y desinstalación Flatpak
 │   ├── local_backend.py     # apps locales, web y Steam; borrado seguro
-│   ├── catalog.py           # catálogo unificado
+│   ├── catalog.py           # catálogo unificado y filtro removable_apps
 │   ├── operations.py        # comprobación previa y orquestación
-│   └── ui.py                # interfaz GTK 4 + libadwaita
+│   └── ui.py                # interfaz GTK 4 + libadwaita (solo desinstalables)
 ├── assets/
 │   ├── icon.svg             # icono provisional de respaldo
 │   ├── logo.png             # logo maestro 512×512
@@ -317,20 +336,21 @@ desinstalador/
 ## Pruebas
 
 ```bash
-python3 -m unittest discover -s tests -v   # 126 pruebas unitarias, ~1.3 s
+python3 -m unittest discover -s tests -v   # 127 pruebas unitarias, ~1.4 s
 python3 desinstalador.py --list            # escaneo real de solo lectura
-python3 scripts/build_deb.py               # genera dist/desinstalador_1.0.0_all.deb
+python3 scripts/build_deb.py               # genera dist/desinstalador_1.1.0_all.deb
 ```
 
 Las pruebas unitarias usan un `$HOME` falso temporal para el backend local y
 simulan APT/Flatpak: **no desinstalan ni modifican nada del sistema real**.
-`tests/test_deb.py` construye el `.deb` en un directorio temporal con
-`dpkg-deb`, extrae su contenido y verifica metadatos de `control`, `md5sums`,
-permisos, ausencia de `__pycache__`, validez del `.desktop` con
-`desktop-file-validate` y que el lanzador extraído responde `--version`
-(se omite solo si `dpkg-deb` no está instalado).
+`tests/test_catalog.py` comprueba que `removable_apps()` excluye paquetes
+protegidos y accesos de Steam. `tests/test_deb.py` construye el `.deb` en un
+directorio temporal con `dpkg-deb`, extrae su contenido y verifica metadatos de
+`control`, `md5sums`, permisos, ausencia de `__pycache__`, validez del
+`.desktop` con `desktop-file-validate` y que el lanzador extraído responde
+`--version` (se omite solo si `dpkg-deb` no está instalado).
 
-La verificación de la interfaz se hizo con una prueba de humo externa que abre
-la ventana real, comprueba carga, búsqueda, filtros, selección, bloqueo de apps
-protegidas, vista previa real de APT (solo `apt-get -s remove`) y el diálogo de
+La interfaz se verificó con una prueba de humo externa que abre la ventana
+real, comprueba carga, búsqueda, filtros, selección, bloqueo de apps protegidas,
+vista previa real de APT (solo `apt-get -s remove`) y el diálogo de
 confirmación cancelándolo; impide cualquier ejecución real de desinstalación.

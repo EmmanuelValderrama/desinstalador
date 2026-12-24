@@ -87,11 +87,12 @@ class BuildDebTests(unittest.TestCase):
         self.assertEqual(fields["Homepage"], "https://github.com/EmmanuelValderrama/desinstalador")
         self.assertIn("python3-gi", fields["Depends"])
         self.assertIn("gir1.2-gtk-4.0", fields["Depends"])
-        self.assertIn("gir1.2-adw-1", fields["Depends"])
-        self.assertIn("pkexec", fields["Depends"])
+        self.assertIn("gir1.2-adw-1 (>= 1.5)", fields["Depends"])
+        self.assertIn("pkexec | policykit-1", fields["Depends"])
         self.assertIn("flatpak", fields["Recommends"])
         self.assertGreater(int(fields["Installed-Size"]), 0)
         self.assertIn(APP_NAME, fields["Description"])
+        self.assertIn("Debian, Ubuntu, Mint", fields["Description"])
 
     def test_installed_layout_and_symlink(self):
         launcher = self.root / "usr/bin/desinstalador"

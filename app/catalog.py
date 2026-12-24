@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Callable, Iterable
 
 from . import apt_backend, flatpak_backend, local_backend
 from .models import AppItem, SOURCE_ORDER
@@ -50,3 +50,13 @@ def scan_installed_apps(providers: list[Provider] | None = None) -> Catalog:
             catalog.apps.append(item)
     catalog.apps.sort(key=lambda item: (_source_rank(item.source), item.name.casefold(), item.name, item.id))
     return catalog
+
+
+def removable_apps(apps: Iterable[AppItem]) -> list[AppItem]:
+    """Apps que la interfaz puede ofrecer para desinstalar.
+
+    Excluye las no desinstalables desde aquí (paquetes esenciales protegidos y
+    accesos directos de Steam). El catálogo y `--list` sí las conservan como
+    información, pero la lista gráfica solo muestra lo que se puede quitar.
+    """
+    return [app for app in apps if app.removable]

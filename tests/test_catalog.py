@@ -11,7 +11,7 @@ if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
 from app import catalog  # noqa: E402
-from app.models import AppItem, SOURCE_APT, SOURCE_FLATPAK, SOURCE_LOCAL  # noqa: E402
+from app.models import AppItem, SOURCE_APT, SOURCE_FLATPAK, SOURCE_LOCAL, SOURCE_STEAM  # noqa: E402
 
 
 def item(app_id: str, source: str, name: str) -> AppItem:
@@ -42,6 +42,32 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual([a.id for a in result.apps], ["dup", "apt:z", "flatpak:u:x", "local:1"])
         self.assertEqual(result.apps[0].source, SOURCE_APT)
         self.assertEqual(result.warnings, [])
+
+    def test_removable_apps_excludes_locked_and_steam(self):
+        apps = [
+            item("apt:vlc", SOURCE_APT, "VLC"),
+            AppItem(
+                id="apt:nautilus",
+                source=SOURCE_APT,
+                name="Archivos",
+                removable=False,
+                not_removable_reason="Componente esencial del sistema",
+            ),
+            AppItem(
+                id="steam:1",
+                source=SOURCE_STEAM,
+                name="Juego de Steam",
+                removable=False,
+                not_removable_reason="Los juegos de Steam se desinstalan desde Steam",
+            ),
+            item("flatpak:u:org.example.App", SOURCE_FLATPAK, "Ejemplo"),
+            item("local:web:abc", SOURCE_LOCAL, "Web"),
+        ]
+        visible = catalog.removable_apps(apps)
+        self.assertEqual([a.id for a in visible], ["apt:vlc", "flatpak:u:org.example.App", "local:web:abc"])
+        self.assertTrue(all(a.removable for a in visible))
+        # El catálogo original no se modifica.
+        self.assertEqual(len(apps), 5)
 
 
 if __name__ == "__main__":

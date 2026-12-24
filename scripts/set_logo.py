@@ -26,7 +26,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
-from app import APP_ID  # noqa: E402
+from app import APP_ID, APP_VERSION  # noqa: E402
 
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 MASTER_SIZE = 512
@@ -180,7 +180,7 @@ def _download(url: str, directory: Path) -> Path:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise LogoError("Solo se admiten direcciones http:// o https:// (o una ruta de archivo local).")
-    request = urllib.request.Request(url, headers={"User-Agent": "Desinstalador/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": f"Desinstalador/{APP_VERSION}"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             data = response.read(MAX_DOWNLOAD_BYTES + 1)

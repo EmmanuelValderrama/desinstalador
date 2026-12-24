@@ -16,7 +16,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import APP_ID, APP_NAME, APP_VERSION  # noqa: E402
-from .catalog import Catalog, scan_installed_apps  # noqa: E402
+from .catalog import Catalog, removable_apps, scan_installed_apps  # noqa: E402
 from .models import (  # noqa: E402
     AppItem,
     GROUP_TITLES,
@@ -25,7 +25,6 @@ from .models import (  # noqa: E402
     SOURCE_FLATPAK,
     SOURCE_LOCAL,
     SOURCE_ORDER,
-    SOURCE_STEAM,
 )
 from .operations import OpResult, PreviewResult, execute_uninstall, preview_uninstall  # noqa: E402
 from .util import display_path  # noqa: E402
@@ -42,10 +41,11 @@ _CSS = """
 .badge-apt { background-color: #1c71d8; }
 .badge-flatpak { background-color: #1a7f5a; }
 .badge-local { background-color: #7a4bb0; }
-.badge-steam { background-color: #9a5200; }
 """
 
-_FILTER_SOURCES = ("all", SOURCE_APT, SOURCE_FLATPAK, SOURCE_LOCAL, SOURCE_STEAM)
+# La interfaz solo muestra apps desinstalables; Steam (informativo) no aparece
+# como filtro porque todos sus accesos son no desinstalables desde aquí.
+_FILTER_SOURCES = ("all", SOURCE_APT, SOURCE_FLATPAK, SOURCE_LOCAL)
 
 
 def _escape(text: object) -> str:
@@ -247,7 +247,7 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
         header.set_title_widget(
-            Adw.WindowTitle(title=APP_NAME, subtitle="Aplicaciones instaladas en tu equipo")
+            Adw.WindowTitle(title=APP_NAME, subtitle="Aplicaciones instaladas que puedes desinstalar")
         )
         menu = Gio.Menu()
         menu.append("Recargar lista", "app.refresh")
@@ -277,7 +277,7 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         top_bar.append(self._search)
 
         self._source_dropdown = Gtk.DropDown.new_from_strings(
-            ["Todas las fuentes", "APT", "Flatpak", "Locales", "Steam"]
+            ["Todas las fuentes", "APT", "Flatpak", "Locales"]
         )
         self._source_dropdown.set_tooltip_text("Filtrar por origen de la aplicación")
         self._source_dropdown.connect("notify::selected", self._on_source_changed)
@@ -399,10 +399,7 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         row = Adw.ActionRow(title=app.name)
         row.set_title_lines(1)
         row.set_subtitle_lines(1)
-        subtitle = (app.summary or app.identifier) if app.removable else (
-            app.not_removable_reason or "No se puede desinstalar desde aquí"
-        )
-        row.set_subtitle(subtitle)
+        row.set_subtitle(app.summary or app.identifier)
 
         tip = [app.name]
         if app.summary:
@@ -420,8 +417,6 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
             tip.append(f"Paquete APT: {app.details.get('package', '')}")
         if app.source == SOURCE_LOCAL and app.details.get("kind") == "app":
             tip.append(f"Ruta de instalación: {display_path(str(app.details.get('root', '')))}")
-        if not app.removable:
-            tip.append(app.not_removable_reason)
         row.set_tooltip_text("\n".join(tip))
 
         prefix = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -430,8 +425,6 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         check.set_valign(Gtk.Align.CENTER)
         check.set_can_focus(False)
         check.set_can_target(False)  # el clic lo gestiona la fila completa
-        if not app.removable:
-            check.set_sensitive(False)
         check.connect("toggled", self._on_check_toggled, app.id)
         prefix.append(check)
         prefix.append(self._make_icon(app.icon))
@@ -444,11 +437,6 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
             size_label.add_css_class("dim-label")
             size_label.add_css_class("caption")
             suffix.append(size_label)
-        if not app.removable:
-            lock = Gtk.Image.new_from_icon_name("changes-prevent-symbolic")
-            lock.add_css_class("dim-label")
-            lock.set_tooltip_text(app.not_removable_reason)
-            suffix.append(lock)
         badge = Gtk.Label(label=SOURCE_BADGES.get(app.source, app.source))
         badge.add_css_class("badge")
         badge.add_css_class(f"badge-{app.source}")
@@ -457,11 +445,8 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         suffix.append(badge)
         row.add_suffix(suffix)
 
-        if app.removable:
-            row.set_activatable(True)
-            row.connect("activated", self._on_row_activated, app.id)
-        else:
-            row.set_activatable(False)
+        row.set_activatable(True)
+        row.connect("activated", self._on_row_activated, app.id)
         return _Row(app=app, widget=row, check=check)
 
     # ------------------------------------------------------------ Catálogo
@@ -489,7 +474,7 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         if self._closed or generation != self._scan_generation:
             return False
         self._loading = False
-        self._catalog = list(catalog.apps)
+        self._catalog = removable_apps(catalog.apps)
         self._warnings = list(catalog.warnings)
         self._rebuild_rows()
         self._apply_filter()
@@ -589,9 +574,9 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
                 any_visible = True
 
         if not self._catalog:
-            self._empty_page.set_title("No se encontraron aplicaciones")
+            self._empty_page.set_title("No hay aplicaciones para desinstalar")
             self._empty_page.set_description(
-                "No se detectaron aplicaciones instaladas en las fuentes disponibles."
+                "No se detectaron aplicaciones desinstalables en las fuentes disponibles."
             )
             self._stack.set_visible_child_name("empty")
         elif not any_visible:
@@ -609,9 +594,6 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
         if built is None:
             return
         if check.get_active():
-            if not built.app.removable:
-                check.set_active(False)
-                return
             self._selected[app_id] = built.app
         else:
             self._selected.pop(app_id, None)
@@ -619,7 +601,7 @@ class DesinstaladorWindow(Adw.ApplicationWindow):
 
     def _on_row_activated(self, _row: Adw.ActionRow, app_id: str) -> None:
         built = self._row_by_id.get(app_id)
-        if built is None or not built.app.removable:
+        if built is None:
             return
         built.check.set_active(not built.check.get_active())
 

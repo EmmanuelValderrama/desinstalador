@@ -44,8 +44,8 @@ HOMEPAGE = "https://github.com/EmmanuelValderrama/desinstalador"
 LAUNCHER_PATH = "/usr/bin/desinstalador"
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 DEPENDS = (
-    "apt, dpkg, pkexec, python3 (>= 3.10), python3-gi, "
-    "gir1.2-gtk-4.0, gir1.2-adw-1"
+    "apt, dpkg, pkexec | policykit-1, python3 (>= 3.10), python3-gi, "
+    "gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.5)"
 )
 
 
@@ -86,13 +86,14 @@ def control_text(installed_size_kb: int) -> str:
         "Section: admin\n"
         "Priority: optional\n"
         f"Homepage: {HOMEPAGE}\n"
-        f"Description: {APP_NAME}: desinstalador gráfico de aplicaciones para GNOME\n"
+        f"Description: {APP_NAME}: desinstala apps en Debian, Ubuntu, Mint y otros .deb\n"
         " Lista las aplicaciones instaladas de APT, Flatpak y las instalaciones\n"
         " locales del usuario, y permite seleccionar varias y desinstalarlas de\n"
         " una vez con confirmación previa y simulación de APT.\n"
         " .\n"
-        " Interfaz GTK 4 + libadwaita en español. La aplicación no registra\n"
-        " demonios, tareas programadas, hooks de APT ni entradas de autoarranque.\n"
+        " Interfaz GTK 4 + libadwaita en español, para Debian, Ubuntu, Linux Mint\n"
+        " y otras distribuciones que soporten paquetes .deb. La aplicación no\n"
+        " registra demonios, tareas programadas, hooks de APT ni autoarranque.\n"
     )
 
 
@@ -154,7 +155,11 @@ def changelog_text() -> str:
     return (
         f"{PACKAGE} ({APP_VERSION}) unstable; urgency=medium\n"
         "\n"
-        "  * Versión inicial.\n"
+        "  * Oculta de la interfaz las aplicaciones no desinstalables (paquetes\n"
+        "    esenciales protegidos y accesos directos de Steam) y el filtro Steam.\n"
+        "  * Compatibilidad con Debian, Ubuntu, Linux Mint y otras distribuciones\n"
+        "    que soporten paquetes .deb.\n"
+        "  * Dependencias: pkexec | policykit-1 y gir1.2-adw-1 (>= 1.5).\n"
         "\n"
         f" -- {MAINTAINER}  {stamp}\n"
     )

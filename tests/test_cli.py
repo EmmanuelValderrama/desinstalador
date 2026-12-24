@@ -38,7 +38,7 @@ class CliTests(unittest.TestCase):
         with redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
             desinstalador.main(["--version"])
         self.assertEqual(ctx.exception.code, 0)
-        self.assertIn("Desinstalador 1.0.0", out.getvalue())
+        self.assertIn("Desinstalador 1.1.0", out.getvalue())
 
     def test_json_requires_list(self):
         err = io.StringIO()
@@ -70,7 +70,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         payload = json.loads(out.getvalue())
         self.assertEqual(payload["app"], "Desinstalador")
-        self.assertEqual(payload["version"], "1.0.0")
+        self.assertEqual(payload["version"], "1.1.0")
         self.assertEqual(len(payload["apps"]), 5)
         self.assertEqual(payload["warnings"], ["Flatpak no disponible"])
         vlc = payload["apps"][0]
